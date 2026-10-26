@@ -10,6 +10,15 @@ export function SiteHeader({ settings }) {
 
   useEffect(() => setOpen(false), [location.pathname]);
 
+  useEffect(() => {
+    if (open) {
+      document.body.classList.add('mobile-nav-open');
+    } else {
+      document.body.classList.remove('mobile-nav-open');
+    }
+    return () => document.body.classList.remove('mobile-nav-open');
+  }, [open]);
+
   const navLinks = [
     ['/', 'Home'],
     ['/about', 'About'],
@@ -56,10 +65,6 @@ export function SiteHeader({ settings }) {
       {open && (
         <div className="mobile-menu">
           <div className="container">
-            <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Appearance</span>
-              <ThemeToggle size="small" />
-            </div>
             {navLinks.map(([to, label]) => (
               <Link key={to} to={to}>
                 {label}

@@ -26,7 +26,21 @@ export function ContactPage({ state }) {
       />
       <section className="section contact-page">
         <div className="container contact-grid">
-          <EnquiryForm />
+          <div className="contact-form-wrapper">
+            <EnquiryForm />
+            <div className="whatsapp-form-quickbar">
+              <div className="wa-quickbar-left">
+                <div className="wa-icon-badge">
+                  <WhatsAppIcon size={24} color="#ffffff" />
+                </div>
+                <div>
+                  <strong>Prefer instant chat?</strong>
+                  <p>Message directly on WhatsApp for quick responses</p>
+                </div>
+              </div>
+              <WhatsAppButton settings={settings} label="Chat on WhatsApp" />
+            </div>
+          </div>
           <div className="contact-info">
             <SectionHeading eyebrow="Reach the studio" title="Padi, Chennai" copy="Choose the channel that works best for you." />
             <div className="contact-method">
@@ -44,7 +58,16 @@ export function ContactPage({ state }) {
               <WhatsAppIcon size={20} color="#25D366" />
               <div>
                 <span>WhatsApp</span>
-                <WhatsAppButton settings={settings} label="Start a conversation" />
+                <a
+                  href={`https://wa.me/${settings?.whatsappNumber || '917358461060'}?text=${encodeURIComponent(
+                    'Hi Pavi Designer Studio, I would like to enquire about Aari embroidery work.'
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="contact-whatsapp-link"
+                >
+                  +{settings?.whatsappNumber || '917358461060'} &middot; Start chat &rarr;
+                </a>
               </div>
             </div>
 

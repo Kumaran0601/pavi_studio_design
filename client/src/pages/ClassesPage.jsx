@@ -17,12 +17,15 @@ export function ClassesPage({ state }) {
   const data = state.data;
   if (!data) return <PageLoading />;
   const course = data.course || {};
+  const normalizeMonth = str => (str || '').replace(/\bI\s+Month/gi, '1 Month').replace(/^[I|i]\s+Month/gi, '1 Month');
+  const courseTitle = normalizeMonth(course.title) || '1 Month Aari Embroidery Course';
+  const durationText = normalizeMonth(course.durationText) || '1 Month';
 
   return (
     <>
       <PageIntro
         eyebrow="Training center"
-        title={course.title || '1 Month Aari Embroidery Course'}
+        title={courseTitle}
         description={course.subtitle || 'Learn Aari embroidery with practical training and certificate.'}
         image={approvedTrainingImage}
         imageAlt="Pavi Designer Studio training and community event"
@@ -31,12 +34,12 @@ export function ClassesPage({ state }) {
         <div className="container course-grid">
           <div className="course-card-feature">
             <span className="eyebrow">The course</span>
-            <h2>{course.title}</h2>
+            <h2>{courseTitle}</h2>
             <p>{course.description}</p>
             <div className="course-facts">
               <div>
                 <span>Course duration</span>
-                <strong>{course.durationText}</strong>
+                <strong>{durationText}</strong>
               </div>
               <div>
                 <span>Certificate</span>
