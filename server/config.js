@@ -20,9 +20,6 @@ export function validateConfig() {
   if (!secret || secret.length < 32 || secret.startsWith('replace-') || secret === 'pavi-designer-studio-secret-key-32chars') {
     throw new Error('Production requires a unique SESSION_SECRET of at least 32 characters.');
   }
-  if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.startsWith('replace-') || process.env.ADMIN_PASSWORD.length < 12 || process.env.ADMIN_PASSWORD === 'admin123') {
-    throw new Error('Production requires ADMIN_USERNAME and a strong ADMIN_PASSWORD (at least 12 characters).');
-  }
   if (!process.env.DATABASE_URL) throw new Error('Production requires DATABASE_URL; in-memory writes are disabled.');
   if (!process.env.SITE_URL || !origin.startsWith('https://')) throw new Error('Production requires an HTTPS SITE_URL.');
 }
