@@ -89,7 +89,15 @@ export function ContactPage({ state }) {
                     <span key={line}>{line}</span>
                   ))}
                 </p>
-                <a href={settings.googleMapsUrl} target="_blank" rel="noreferrer">
+                <a
+                  href={
+                    settings.googleMapsUrl && !settings.googleMapsUrl.includes('Pavi+Designer+Studio+Training+Center')
+                      ? settings.googleMapsUrl
+                      : 'https://www.google.com/maps/search/?api=1&query=20%2F1%2C+Padavattamman+Koil+Street%2C+Padi%2C+Chennai%2C+Tamil+Nadu+600050'
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Get directions <ExternalLink size={14} />
                 </a>
               </div>

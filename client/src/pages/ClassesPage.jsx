@@ -7,6 +7,7 @@ import { PageIntro } from '../components/common/PageIntro';
 import { PageLoading } from '../components/common/PageLoading';
 import { SectionHeading } from '../components/common/SectionHeading';
 import { ContactBand } from '../components/layout/ContactBand';
+import { renderWithCleanDigits } from '../components/common/FormattedText';
 
 export function ClassesPage({ state }) {
   usePageMeta(
@@ -25,7 +26,7 @@ export function ClassesPage({ state }) {
     <>
       <PageIntro
         eyebrow="Training center"
-        title={courseTitle}
+        title={cleanTitle}
         description={course.subtitle || 'Learn Aari embroidery with practical training and certificate.'}
         image={approvedTrainingImage}
         imageAlt="Pavi Designer Studio training and community event"
@@ -35,11 +36,12 @@ export function ClassesPage({ state }) {
           <div className="course-card-feature">
             <span className="eyebrow">The course</span>
             <h2>{courseTitle}</h2>
+            <h2>{renderWithCleanDigits(cleanTitle)}</h2>
             <p>{course.description}</p>
             <div className="course-facts">
               <div>
                 <span>Course duration</span>
-                <strong>{durationText}</strong>
+                <strong>{renderWithCleanDigits(cleanDuration)}</strong>
               </div>
               <div>
                 <span>Certificate</span>

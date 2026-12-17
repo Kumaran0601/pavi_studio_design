@@ -20,13 +20,13 @@ export function SiteHeader({ settings }) {
   }, [open]);
 
   const navLinks = [
-    ['/', 'Home'],
-    ['/about', 'About'],
-    ['/services', 'Services'],
-    ['/classes', 'Aari Classes'],
-    ['/gallery', 'Gallery'],
-    ['/materials', 'Materials'],
-    ['/contact', 'Contact'],
+    { to: '/', label: 'Home' },
+    { to: '/about', label: 'About' },
+    { to: '/services', label: 'Services' },
+    { to: '/classes', label: 'Course' },
+    { to: '/gallery', label: 'Gallery' },
+    { to: '/materials', label: 'Materials' },
+    { to: '/contact', label: 'Contact' },
   ];
 
   return (
@@ -41,9 +41,9 @@ export function SiteHeader({ settings }) {
             </span>
           </Link>
           <nav className="desktop-nav" aria-label="Primary navigation">
-            {navLinks.slice(0, 6).map(([to, label]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'active' : '')}>
-                {label}
+            {navLinks.map(item => (
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active' : '')}>
+                {item.label}
               </NavLink>
             ))}
           </nav>

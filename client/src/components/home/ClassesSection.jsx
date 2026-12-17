@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { SectionHeading } from '../common/SectionHeading';
+import { renderWithCleanDigits } from '../common/FormattedText';
 
 export function ClassesSection({ course, settings, image }) {
   return (
