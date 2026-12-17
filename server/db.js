@@ -25,12 +25,14 @@ function buildPoolConfig(rawUri) {
   };
 
   if (process.env.DB_SSL_CA) {
-    config.ssl = { ca: process.env.DB_SSL_CA, rejectUnauthorized: true };
+    config.ssl = { ca: process.env.DB_SSL_CA, minVersion: 'TLSv1.2', rejectUnauthorized: true };
   } else if (sslMode && sslMode !== 'DISABLED') {
     const strict = sslMode === 'VERIFY_CA' || sslMode === 'VERIFY_IDENTITY';
-    config.ssl = { rejectUnauthorized: strict };
+    config.ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: strict };
   } else if (sslParam === 'true' || sslParam === '1') {
-    config.ssl = { rejectUnauthorized: false };
+    config.ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: false };
+  } else if (url.hostname.endsWith('.tidbcloud.com') && sslMode !== 'DISABLED' && !sslParam) {
+    config.ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: true };
   }
 
   return config;
