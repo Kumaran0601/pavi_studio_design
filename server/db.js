@@ -11,6 +11,31 @@ import {
 let pool = null;
 let initialization = null;
 
+function buildPoolConfig(rawUri) {
+  const url = new URL(rawUri);
+  const sslMode = (url.searchParams.get('ssl-mode') || url.searchParams.get('sslmode') || '').toUpperCase();
+  const sslParam = (url.searchParams.get('ssl') || '').toLowerCase();
+  url.searchParams.delete('ssl-mode');
+  url.searchParams.delete('sslmode');
+
+  const config = {
+    uri: url.toString(),
+    connectionLimit: 5,
+    connectTimeout: 10000,
+  };
+
+  if (process.env.DB_SSL_CA) {
+    config.ssl = { ca: process.env.DB_SSL_CA, rejectUnauthorized: true };
+  } else if (sslMode && sslMode !== 'DISABLED') {
+    const strict = sslMode === 'VERIFY_CA' || sslMode === 'VERIFY_IDENTITY';
+    config.ssl = { rejectUnauthorized: strict };
+  } else if (sslParam === 'true' || sslParam === '1') {
+    config.ssl = { rejectUnauthorized: false };
+  }
+
+  return config;
+}
+
 export async function getDb() {
   if (pool) return pool;
   if (!process.env.DATABASE_URL) {
@@ -18,7 +43,7 @@ export async function getDb() {
     throw Object.assign(new Error('Database is not configured.'), { status: 503, code: 'DATABASE_UNAVAILABLE' });
   }
   if (!initialization) initialization = (async () => {
-    const candidate = mysql.createPool({ uri: process.env.DATABASE_URL, connectionLimit: 5, connectTimeout: 10000 });
+    const candidate = mysql.createPool(buildPoolConfig(process.env.DATABASE_URL));
     try {
       const conn = await candidate.getConnection();
       conn.release();

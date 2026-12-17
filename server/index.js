@@ -92,5 +92,9 @@ async function startServer() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  startServer().catch(error => { console.error('[Startup]', error.message); process.exitCode = 1; });
+  startServer().catch(error => {
+    const detail = error.cause ? ` (${error.cause.code || error.cause.message})` : '';
+    console.error('[Startup]', `${error.message}${detail}`);
+    process.exitCode = 1;
+  });
 }
