@@ -1,6 +1,7 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 
-export function PageIntro({ eyebrow, title, description, image, imageAlt = 'Aari embroidery detail' }) {
+export function PageIntro({ eyebrow, title, description, image, imageAlt }) {
   return (
     <section className="page-intro">
       <div className="container page-intro-inner">
@@ -11,7 +12,7 @@ export function PageIntro({ eyebrow, title, description, image, imageAlt = 'Aari
         </div>
         {image && (
           <div className="intro-image">
-            <img src={image} alt={imageAlt} loading="eager" />
+            <OptimizedImage src={image} alt={imageAlt || title} loading="eager" fetchPriority="high" />
           </div>
         )}
       </div>

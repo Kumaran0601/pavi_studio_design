@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { Instagram } from 'lucide-react';
 import { SectionHeading } from '../common/SectionHeading';
@@ -29,7 +30,7 @@ export function InstagramSection({ data }) {
               rel="noreferrer"
               key={item.id}
             >
-              <img src={item.imageUrl} alt={item.altText} loading="lazy" />
+              <OptimizedImage src={item.imageUrl} alt={item.altText} loading="lazy" />
             </a>
           ))}
         </div>

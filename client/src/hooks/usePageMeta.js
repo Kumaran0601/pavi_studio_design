@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { defaultHeroImage } from '../data/constants';
 
-export function usePageMeta(title, description, path, image) {
+export function usePageMeta(title, description, path, image, noindex = false) {
   useEffect(() => {
     document.title = title;
     const upsert = (selector, attributes, content) => {
@@ -19,10 +19,16 @@ export function usePageMeta(title, description, path, image) {
     upsert('meta[property="og:description"]', { property: 'og:description' }, description);
     upsert('meta[property="og:type"]', { property: 'og:type' }, 'website');
 
-    const canonical = `${window.location.origin}${path}`;
-    const imgUrl = image ? new URL(image, window.location.origin).toString() : `${window.location.origin}${defaultHeroImage}`;
+    const origin = document.querySelector('meta[name="site-url"]')?.content || window.location.origin;
+    const canonical = `${origin}${path}`;
+    const imgUrl = image ? new URL(image, origin).toString() : `${origin}${defaultHeroImage}`;
     upsert('meta[property="og:image"]', { property: 'og:image' }, imgUrl);
     upsert('meta[property="og:url"]', { property: 'og:url' }, canonical);
+
+    upsert('meta[name="twitter:title"]', { name: 'twitter:title' }, title);
+    upsert('meta[name="twitter:description"]', { name: 'twitter:description' }, description);
+    upsert('meta[name="twitter:image"]', { name: 'twitter:image' }, imgUrl);
+    upsert('meta[name="robots"]', { name: 'robots' }, noindex || path.startsWith('/admin') ? 'noindex, follow' : 'index, follow, max-image-preview:large');
 
     let link = document.head.querySelector('link[rel="canonical"]');
     if (!link) {
@@ -31,5 +37,5 @@ export function usePageMeta(title, description, path, image) {
       document.head.appendChild(link);
     }
     link.href = canonical;
-  }, [title, description, path, image]);
+  }, [title, description, path, image, noindex]);
 }

@@ -1,0 +1,104 @@
+{
+  "/images/bridal-backwork_1bb9fe4a.jpg": {
+    "width": 570,
+    "height": 702,
+    "variants": [
+      {
+        "src": "/images/optimized/bridal-backwork_1bb9fe4a-e661b75066-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/bridal-backwork_1bb9fe4a-e661b75066-570.webp",
+        "width": 570
+      }
+    ]
+  },
+  "/images/bridal-blouse_3987d927.jpg": {
+    "width": 720,
+    "height": 665,
+    "variants": [
+      {
+        "src": "/images/optimized/bridal-blouse_3987d927-7dd3791064-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/bridal-blouse_3987d927-7dd3791064-720.webp",
+        "width": 720
+      }
+    ]
+  },
+  "/images/bridal-work_e9b0c7e2.jpg": {
+    "width": 570,
+    "height": 666,
+    "variants": [
+      {
+        "src": "/images/optimized/bridal-work_e9b0c7e2-eb1cc31878-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/bridal-work_e9b0c7e2-eb1cc31878-570.webp",
+        "width": 570
+      }
+    ]
+  },
+  "/images/crimson-gold-thread_38de9166.jpg": {
+    "width": 384,
+    "height": 672,
+    "variants": [
+      {
+        "src": "/images/optimized/crimson-gold-thread_38de9166-d328c02ff1-384.webp",
+        "width": 384
+      }
+    ]
+  },
+  "/images/embroidery-detail_3cb9f969.jpg": {
+    "width": 736,
+    "height": 416,
+    "variants": [
+      {
+        "src": "/images/optimized/embroidery-detail_3cb9f969-28dfacca83-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/embroidery-detail_3cb9f969-28dfacca83-736.webp",
+        "width": 736
+      }
+    ]
+  },
+  "/images/maroon-floral_6329b811.jpg": {
+    "width": 1470,
+    "height": 980,
+    "variants": [
+      {
+        "src": "/images/optimized/maroon-floral_6329b811-8238663325-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/maroon-floral_6329b811-8238663325-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/images/optimized/maroon-floral_6329b811-8238663325-1470.webp",
+        "width": 1470
+      }
+    ]
+  },
+  "/images/training-community_e0f4b184.jpg": {
+    "width": 1600,
+    "height": 1066,
+    "variants": [
+      {
+        "src": "/images/optimized/training-community_e0f4b184-03db8035b6-480.webp",
+        "width": 480
+      },
+      {
+        "src": "/images/optimized/training-community_e0f4b184-03db8035b6-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/images/optimized/training-community_e0f4b184-03db8035b6-1600.webp",
+        "width": 1600
+      }
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { Gem, Sparkles, Palette, Check } from 'lucide-react';
 import { SectionHeading } from '../common/SectionHeading';
@@ -8,7 +9,7 @@ export function BridalSection({ image, settings }) {
     <section className="section bridal-section">
       <div className="container bridal-layout">
         <div className="bridal-image">
-          <img src={image} alt="Bridal Aari blouse embroidery detail" />
+          <OptimizedImage src={image} alt="Bridal Aari blouse embroidery detail" />
           <div className="vertical-label">Bridal Aari Work</div>
         </div>
         <div className="bridal-copy">

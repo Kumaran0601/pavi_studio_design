@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { defaultDetailImage } from '../../data/constants';
@@ -9,7 +10,7 @@ export function MaterialCard({ item, settings }) {
   )}`;
   return (
     <article className="material-card">
-      <img src={item.imageUrl || defaultDetailImage} alt={item.name} loading="lazy" />
+      <OptimizedImage src={item.imageUrl || defaultDetailImage} alt={item.name} loading="lazy" />
       <div>
         <span>{item.category}</span>
         <h3>{item.name}</h3>

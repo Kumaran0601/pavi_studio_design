@@ -1,148 +1,89 @@
 import 'dotenv/config';
 import express from 'express';
-import { createServer } from 'node:http';
-import net from 'node:net';
+import compression from 'compression';
+import fs from 'node:fs/promises';
 import path from 'node:path';
-import fs from 'node:fs';
-import { registerRestRoutes } from './rest.js';
+import { pathToFileURL } from 'node:url';
+import { registerRestRoutes, getPublicData } from './rest.js';
+import { getDb } from './db.js';
+import { projectRoot, isProduction, siteOrigin, validateConfig } from './config.js';
+import { securityHeaders, corsAndOrigin, asyncRoute, errorHandler } from './security.js';
+import { serveMedia, migrateLegacyMedia } from './media.js';
+import { buildSitemap, renderDocument, routeMetadata } from './seo.js';
 
-import { fileURLToPath } from 'node:url';
+export async function createApp({ development = !isProduction } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  // Set only for a known reverse proxy. Never blindly trust client forwarding headers.
+  if (process.env.TRUST_PROXY_HOPS) app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
+  app.use(securityHeaders);
+  app.use(compression());
+  app.use(corsAndOrigin);
+  app.use(express.json({ limit: '128kb' }));
+  app.use(express.urlencoded({ limit: '128kb', extended: false, parameterLimit: 100 }));
 
-const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const __dirname = PROJECT_ROOT;
+  app.get('/uploads/:filename', asyncRoute(serveMedia));
+  app.use('/uploads', (_req, res) => res.sendStatus(404));
+  app.use('/images', express.static(path.join(projectRoot, 'client/public/images'), { maxAge: '1d', fallthrough: false }));
 
-function isPortAvailable(port) {
-  return new Promise(resolve => {
-    const tester = net.createServer();
-    tester.listen(port, () => {
-      tester.close(() => resolve(true));
-    });
-    tester.on('error', () => resolve(false));
-  });
-}
+  registerRestRoutes(app);
+  app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Endpoint not found.' } }));
+  app.get('/robots.txt', (_req, res) => res.type('text/plain').send(`User-agent: *
+Allow: /
+Disallow: /api/
+Sitemap: ${siteOrigin()}/sitemap.xml
+`));
+  app.get('/sitemap.xml', asyncRoute(async (_req, res) => res.type('application/xml').send(buildSitemap(await getPublicData()))));
 
-async function findAvailablePort(startPort = 3000) {
-  for (let p = startPort; p < startPort + 20; p++) {
-    if (await isPortAvailable(p)) return p;
+  let vite;
+  let template;
+  let render;
+  if (development) {
+    const { createServer } = await import('vite');
+    vite = await createServer({ server: { middlewareMode: true }, appType: 'custom',
+      root: path.join(projectRoot, 'client'), configFile: path.join(projectRoot, 'vite.config.js') });
+    app.use(vite.middlewares);
+    app.locals.close = () => vite.close();
+  } else {
+    const dist = path.join(projectRoot, 'dist/public');
+    template = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
+    ({ render } = await import(pathToFileURL(path.join(projectRoot, 'dist/server/entry-server.js')).href));
+    app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true, fallthrough: false }));
   }
-  throw new Error(`No available port found starting from ${startPort}`);
+
+  app.get('*', asyncRoute(async (req, res) => {
+    if (path.extname(req.path)) return res.sendStatus(404);
+    const pathname = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path;
+    if (isProduction && (req.get('host') !== new URL(siteOrigin()).host || req.path !== pathname)) {
+      return res.redirect(308, siteOrigin() + pathname + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''));
+    }
+    const admin = /^\/admin(\/|$)/.test(pathname);
+    const data = admin ? null : await getPublicData();
+    let source = template;
+    let renderer = render;
+    if (vite) {
+      source = await vite.transformIndexHtml(req.originalUrl, await fs.readFile(path.join(projectRoot, 'client/index.html'), 'utf8'));
+      renderer = (await vite.ssrLoadModule('/src/entry-server.jsx')).render;
+    }
+    const meta = routeMetadata(pathname, data);
+    res.status(meta.status).type('html').set('Cache-Control', 'no-cache');
+    if (meta.noindex) res.set('X-Robots-Tag', 'noindex');
+    res.send(renderDocument(source, pathname, data, admin ? '' : renderer(req.originalUrl, data)));
+  }));
+  app.use(errorHandler);
+  return app;
 }
 
 async function startServer() {
-  const app = express();
-  const server = createServer(app);
-
-  app.use(express.json({ limit: '20mb' }));
-  app.use(express.urlencoded({ limit: '20mb', extended: true }));
-
-  // CORS support for separate client & server execution
-  app.use((req, res, next) => {
-    const origin = req.headers.origin;
-    if (origin) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    }
-    if (req.method === 'OPTIONS') {
-      return res.sendStatus(204);
-    }
-    next();
-  });
-
-  // Serve uploaded images statically
-  const uploadsPath = path.join(__dirname, 'uploads');
-  if (!fs.existsSync(uploadsPath)) {
-    fs.mkdirSync(uploadsPath, { recursive: true });
-  }
-  app.use('/uploads', express.static(uploadsPath));
-
-  // Serve local photos directly for /images
-  const imagesPath = path.join(__dirname, 'client', 'public', 'images');
-  app.use('/images', express.static(imagesPath));
-
-  // Register REST API routes
-  registerRestRoutes(app);
-
-  // SEO sitemap & robots.txt
-  const publicRoutes = [
-    '/',
-    '/about',
-    '/services',
-    '/services/aari-embroidery',
-    '/services/bridal-blouse',
-    '/services/customized-works',
-    '/classes',
-    '/materials',
-    '/gallery',
-    '/contact',
-  ];
-
-  app.get('/sitemap.xml', (req, res) => {
-    const origin = `${req.protocol}://${req.get('host')}`;
-    res.type('application/xml').send(
-      `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${publicRoutes
-        .map(route => `<url><loc>${origin}${route}</loc></url>`)
-        .join('')}</urlset>`
-    );
-  });
-
-  app.get('/robots.txt', (req, res) => {
-    const origin = `${req.protocol}://${req.get('host')}`;
-    res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/admin\nSitemap: ${origin}/sitemap.xml\n`
-    );
-  });
-
-  // Client serving: development vs production
-  const isDev = process.env.NODE_ENV !== 'production';
-
-  if (isDev) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'custom',
-      root: path.join(__dirname, 'client'),
-      configFile: path.join(__dirname, 'vite.config.js'),
-    });
-
-    app.use(vite.middlewares);
-
-    app.use('*', async (req, res, next) => {
-      const url = req.originalUrl;
-      if (url.startsWith('/api') || url.startsWith('/uploads') || url.startsWith('/images')) {
-        return next();
-      }
-      try {
-        let template = fs.readFileSync(path.join(__dirname, 'client', 'index.html'), 'utf-8');
-        template = await vite.transformIndexHtml(url, template);
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(template);
-      } catch (e) {
-        vite.ssrFixStacktrace(e);
-        next(e);
-      }
-    });
-  } else {
-    const distPath = path.join(__dirname, 'dist', 'public');
-    app.use(express.static(distPath));
-    app.get('*', (req, res, next) => {
-      if (req.originalUrl.startsWith('/api') || req.originalUrl.startsWith('/uploads')) {
-        return next();
-      }
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-  }
-
-  const preferredPort = parseInt(process.env.PORT || '3000', 10);
-  const port = await findAvailablePort(preferredPort);
-
-  server.listen(port, () => {
-    console.log(`\n✨ Pavi Designer Studio server running on: http://localhost:${port}/`);
-    console.log(`   Admin Login: http://localhost:${port}/admin/login (Username: admin, Password: admin123)\n`);
-  });
+  validateConfig();
+  await getDb();
+  await migrateLegacyMedia();
+  const app = await createApp();
+  const port = Number(process.env.PORT || 3000);
+  const server = app.listen(port, '0.0.0.0', () => console.log(`Pavi Designer Studio listening on port ${port}`));
+  server.on('error', error => { console.error('[Server]', error.message); process.exitCode = 1; });
 }
 
-startServer().catch(err => {
-  console.error('[Server] Fatal startup error:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  startServer().catch(error => { console.error('[Startup]', error.message); process.exitCode = 1; });
+}

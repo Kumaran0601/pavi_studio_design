@@ -4,11 +4,13 @@ import { ConfigProvider, theme } from 'antd';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { API } from '../data/constants';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { useTheme } from '../context/ThemeContext';
 import { AdminLoginPage } from './AdminLoginPage';
 import { AdminWorkspace } from './AdminWorkspace';
 
 export function AdminPage() {
+  usePageMeta('Studio Admin | Pavi Designer Studio', 'Secure administrative workspace for Pavi Designer Studio.', '/admin');
   const navigate = useNavigate();
   const { isDark } = useTheme();
   const [user, setUser] = useState(null);

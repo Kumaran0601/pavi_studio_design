@@ -1,10 +1,11 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 export function NotFoundPage() {
-  usePageMeta('Page not found | Pavi Designer Studio', 'The page you requested could not be found.', '/404');
+  const { pathname } = useLocation();
+  usePageMeta('Page not found | Pavi Designer Studio', 'The page you requested could not be found.', pathname, undefined, true);
   return (
     <div className="page-error">
       <span className="eyebrow">404</span>

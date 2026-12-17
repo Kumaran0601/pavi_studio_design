@@ -1,9 +1,12 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
 import { defaultDetailImage, defaultSettingsFallback } from '../data/constants';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { PageIntro } from '../components/common/PageIntro';
+import { PageLoading } from '../components/common/PageLoading';
+import { NotFoundPage } from './NotFoundPage';
 import { PageError } from '../components/common/PageError';
 import { SectionHeading } from '../components/common/SectionHeading';
 import { ContactBand } from '../components/layout/ContactBand';
@@ -16,10 +19,13 @@ export function ServiceDetailPage({ state }) {
     `${service?.title || 'Service'} | Pavi Designer Studio`,
     service?.shortDescription || 'Explore Pavi Designer Studio services in Padi, Chennai.',
     `/services/${slug || ''}`,
-    service?.imageUrl
+    service?.imageUrl,
+    !state.loading && !service
   );
 
-  if (!service) return <PageError message="That service could not be found." />;
+  if (state.loading) return <PageLoading />;
+  if (state.error) return <PageError message={state.error} />;
+  if (!service) return <NotFoundPage />;
 
   const isBridal = slug === 'bridal-blouse';
   const isCustom = slug === 'customized-works';
@@ -75,7 +81,7 @@ export function ServiceDetailPage({ state }) {
             </Link>
           </div>
           <div className="detail-image">
-            <img src={service.imageUrl || defaultDetailImage} alt={service.title} />
+            <OptimizedImage src={service.imageUrl || defaultDetailImage} alt={service.title} />
             <span>{service.title}</span>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 
@@ -9,7 +10,7 @@ export function GalleryTile({ item, index, onClick }) {
       aria-label={`View ${item.category} gallery image`}
       type="button"
     >
-      <img
+      <OptimizedImage
         src={item.imageUrl}
         alt={item.altText || item.caption || item.category || 'Aari embroidery work'}
         loading="lazy"

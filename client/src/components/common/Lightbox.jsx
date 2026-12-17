@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React, { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
@@ -42,7 +43,7 @@ export function Lightbox({ item, items, onClose, onChange }) {
         <ChevronLeft />
       </button>
       <figure onClick={event => event.stopPropagation()}>
-        <img src={item.imageUrl} alt={item.altText} />
+        <OptimizedImage src={item.imageUrl} alt={item.altText} />
         <figcaption>
           <span>{item.category}</span>
           <strong>{item.caption || item.altText}</strong>

@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -7,7 +8,7 @@ export function ServiceCard({ service }) {
   return (
     <article className="service-card">
       <Link to={`/services/${service.slug}`} className="card-image">
-        <img src={service.imageUrl || defaultDetailImage} alt={service.title} loading="lazy" />
+        <OptimizedImage src={service.imageUrl || defaultDetailImage} alt={service.title} loading="lazy" />
         <span className="card-arrow">
           <ArrowRight size={17} />
         </span>

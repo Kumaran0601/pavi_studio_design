@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { Gem, Sparkles, BookOpen, Palette } from 'lucide-react';
 import { approvedTrainingImage, defaultSettingsFallback } from '../data/constants';
@@ -36,7 +37,7 @@ export function AboutPage({ state }) {
             </p>
           </div>
           <div className="image-stack">
-            <img
+            <OptimizedImage
               src={approvedTrainingImage}
               alt="Pavi Designer Studio training community"
               loading="lazy"

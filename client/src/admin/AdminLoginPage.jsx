@@ -12,8 +12,8 @@ export function AdminLoginPage() {
   usePageMeta('Studio Admin Login | Pavi Designer Studio', 'Secure administrative workspace for Pavi Designer Studio.', '/admin/login');
   const navigate = useNavigate();
   const { isDark } = useTheme();
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -129,7 +129,7 @@ export function AdminLoginPage() {
                 prefix={<UserOutlined className="text-slate-400 mr-1" />}
                 value={username}
                 onChange={e => setUsername(e.target.value)}
-                placeholder="admin"
+                placeholder="Username"
                 size="large"
                 required
                 autoFocus
@@ -141,13 +141,13 @@ export function AdminLoginPage() {
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                   Password
                 </label>
-                <span className="text-[11px] text-slate-400">Default: admin123</span>
+
               </div>
               <Input.Password
                 prefix={<LockOutlined className="text-slate-400 mr-1" />}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="admin123"
+                placeholder="Password"
                 size="large"
                 required
               />
@@ -165,14 +165,6 @@ export function AdminLoginPage() {
               {loading ? 'Authenticating...' : 'Sign In to Workspace'}
             </Button>
           </form>
-
-          {/* Demo Credentials Chip */}
-          <div className="mt-6 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between">
-            <span className="font-medium">Demo Access:</span>
-            <code className="bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 font-mono text-pink-950 dark:text-rose-300 font-semibold">
-              admin / admin123
-            </code>
-          </div>
 
           {/* Return Link */}
           <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">

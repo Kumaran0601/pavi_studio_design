@@ -1,7 +1,8 @@
 import express from 'express';
-import multer from 'multer';
-import path from 'node:path';
-import fs from 'node:fs';
+import { upload, saveMedia } from './media.js';
+import { asyncRoute, rateLimit } from './security.js';
+import { validateAdminBody } from './validation.js';
+import { getDb } from './db.js';
 import { authenticate, getSessionUser, requireAdmin, SESSION_COOKIE } from './auth.js';
 import { withDb } from './db.js';
 import {
@@ -13,35 +14,18 @@ import {
 
 const router = express.Router();
 
-import { fileURLToPath } from 'node:url';
-
-const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const uploadDir = path.join(PROJECT_ROOT, 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
+// Express 4 does not forward rejected async handlers automatically.
+for (const method of ['get', 'post', 'patch', 'delete']) {
+  const register = router[method].bind(router);
+  router[method] = (route, ...handlers) => register(route, ...handlers.map(asyncRoute));
 }
-
-// Multer storage for uploaded media
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}${ext}`;
-    cb(null, safeName);
-  },
-});
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
-  fileFilter: (_req, file, cb) => {
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/svg+xml'];
-    if (allowed.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only JPG, PNG, WebP, AVIF, and SVG images are allowed.'));
-    }
-  },
+router.use('/admin', requireAdmin);
+router.use(validateAdminBody);
+router.use((req, res, next) => {
+  if (req.path.startsWith('/admin') && ['POST', 'PATCH', 'DELETE'].includes(req.method)) {
+    res.on('finish', () => { if (res.statusCode < 400) invalidatePublicData(); });
+  }
+  next();
 });
 
 const json = (res, data, status = 200) => res.status(status).json({ data });
@@ -62,13 +46,13 @@ function isValidEmail(value) {
 // Authentication Routes
 // ==========================================
 
-router.post('/auth/login', (req, res) => {
+router.post('/auth/login', rateLimit({ limit: 10, windowMs: 15 * 60 * 1000 }), (req, res) => {
   const { username, password } = req.body || {};
   if (!username || !password) {
     return failure(res, 'VALIDATION_ERROR', 'Username and password are required.', 400);
   }
 
-  const result = authenticate(String(username).trim(), String(password).trim());
+  const result = authenticate(String(username).trim(), String(password));
   if (!result) {
     return failure(res, 'INVALID_CREDENTIALS', 'Invalid username or password.', 401);
   }
@@ -78,13 +62,12 @@ router.post('/auth/login', (req, res) => {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 30 * 24 * 60 * 60 * 1000,
+    maxAge: 8 * 60 * 60 * 1000,
     path: '/',
   });
 
   return json(res, {
     user: result.user,
-    token: result.token,
     message: 'Logged in successfully.',
   });
 });
@@ -105,16 +88,14 @@ router.post('/auth/logout', (req, res) => {
 
 router.get('/health', (_req, res) => json(res, { status: 'ok', timestamp: new Date().toISOString() }));
 
-router.get('/public/home', async (_req, res) => {
-  const [settings, services, gallery, materials, course] = await Promise.all([
-    getPublicSettings(),
-    getServices(),
-    getGallery({}),
-    getMaterials(),
-    getCourse(),
-  ]);
-  return json(res, { settings, services, gallery, materials, course });
+router.get('/ready', async (_req, res) => {
+  const db = await getDb();
+  if (!db) return failure(res, 'DATABASE_UNAVAILABLE', 'Demo mode has no durable database.', 503);
+  await db.query('SELECT 1');
+  return json(res, { status: 'ready' });
 });
+
+router.get('/public/home', async (_req, res) => json(res, await getPublicData()));
 
 router.get('/settings/public', async (_req, res) => json(res, await getPublicSettings()));
 
@@ -147,7 +128,7 @@ router.get('/materials', async (_req, res) => json(res, await getMaterials()));
 router.get('/courses', async (_req, res) => json(res, [await getCourse()]));
 
 // Enquiry form submission
-router.post('/enquiries', async (req, res) => {
+router.post('/enquiries', rateLimit({ limit: 5, windowMs: 10 * 60 * 1000 }), async (req, res) => {
   const body = req.body || {};
   // Honeypot spam trap
   if (body.website && String(body.website).trim()) {
@@ -162,9 +143,9 @@ router.post('/enquiries', async (req, res) => {
 
   const fields = {};
   if (name.length < 2 || name.length > 160) fields.name = 'Please enter your name.';
-  if (!isValidPhone(phone)) fields.phone = 'Please enter a valid 10-digit phone number.';
-  if (email && !isValidEmail(email)) fields.email = 'Please enter a valid email address.';
-  if (!service) fields.service = 'Please select a service.';
+  if (phone.length > 40 || !isValidPhone(phone)) fields.phone = 'Please enter a valid 10-digit phone number.';
+  if (email && (email.length > 320 || !isValidEmail(email))) fields.email = 'Please enter a valid email address.';
+  if (!service || service.length > 120) fields.service = 'Please select a service.';
   if (message.length < 5 || message.length > 2500) {
     fields.message = 'Please enter a message between 5 and 2,500 characters.';
   }
@@ -279,19 +260,10 @@ router.delete('/admin/enquiries/:id', requireAdmin, async (req, res) => {
 });
 
 // Upload media file
-router.post('/admin/media', requireAdmin, upload.single('file'), (req, res) => {
-  if (!req.file) {
-    return failure(res, 'UPLOAD_ERROR', 'Please select an image file to upload.', 422);
-  }
-  const publicUrl = `/uploads/${req.file.filename}`;
-  const altText = req.body.altText ? String(req.body.altText).trim() : 'Pavi Designer Studio image';
-
-  return json(res, {
-    publicUrl,
-    filename: req.file.filename,
-    altText,
-    fileSizeBytes: req.file.size,
-  }, 201);
+router.post('/admin/media', requireAdmin, rateLimit({ limit: 30, windowMs: 10 * 60 * 1000 }), upload.single('file'), async (req, res) => {
+  const media = await saveMedia(req.file);
+  const altText = typeof req.body.altText === 'string' ? req.body.altText.trim().slice(0, 1000) : 'Pavi Designer Studio image';
+  return json(res, { ...media, altText }, 201);
 });
 
 // Gallery Admin
@@ -307,7 +279,7 @@ router.post('/admin/gallery', requireAdmin, async (req, res) => {
     caption: body.caption ? String(body.caption) : null,
     altText: String(body.altText),
     isFeatured: body.isFeatured ? 1 : 0,
-    isPublished: body.isPublished === false ? 0 : 1,
+    isPublished: body.isPublished === 0 || body.isPublished === false ? 0 : 1,
     sortOrder: Number(body.sortOrder || 0),
   };
 
@@ -336,7 +308,7 @@ router.patch('/admin/gallery/:id', requireAdmin, async (req, res) => {
   if ('sortOrder' in patch) patch.sortOrder = Number(patch.sortOrder || 0);
 
   await withDb(async db => {
-    const sets = Object.keys(patch).map(k => `${k} = ?`).join(', ');
+    const sets = Object.keys(patch).map(k => `\`${k}\` = ?`).join(', ');
     const values = [...Object.values(patch), id];
     await db.query(`UPDATE gallery_items SET ${sets} WHERE id = ?`, values);
   }, null);
@@ -368,7 +340,7 @@ router.post('/admin/services', requireAdmin, async (req, res) => {
     imageUrl: body.imageUrl ? String(body.imageUrl) : '/images/embroidery-detail.svg',
     ctaLabel: String(body.ctaLabel || 'Enquire'),
     sortOrder: Number(body.sortOrder || 0),
-    isActive: body.isActive === false ? 0 : 1,
+    isActive: body.isActive === 0 || body.isActive === false ? 0 : 1,
   };
 
   await withDb(async db => {
@@ -395,7 +367,7 @@ router.patch('/admin/services/:id', requireAdmin, async (req, res) => {
   if ('sortOrder' in patch) patch.sortOrder = Number(patch.sortOrder || 0);
 
   await withDb(async db => {
-    const sets = Object.keys(patch).map(k => `${k} = ?`).join(', ');
+    const sets = Object.keys(patch).map(k => `\`${k}\` = ?`).join(', ');
     const values = [...Object.values(patch), id];
     await db.query(`UPDATE services SET ${sets} WHERE id = ?`, values);
   }, null);
@@ -427,7 +399,7 @@ router.post('/admin/materials', requireAdmin, async (req, res) => {
     imageUrl: body.imageUrl ? String(body.imageUrl) : '/images/embroidery-detail.svg',
     whatsappLabel: String(body.whatsappLabel || 'Ask about materials'),
     sortOrder: Number(body.sortOrder || 0),
-    isActive: body.isActive === false ? 0 : 1,
+    isActive: body.isActive === 0 || body.isActive === false ? 0 : 1,
   };
 
   await withDb(async db => {
@@ -454,7 +426,7 @@ router.patch('/admin/materials/:id', requireAdmin, async (req, res) => {
   if ('sortOrder' in patch) patch.sortOrder = Number(patch.sortOrder || 0);
 
   await withDb(async db => {
-    const sets = Object.keys(patch).map(k => `${k} = ?`).join(', ');
+    const sets = Object.keys(patch).map(k => `\`${k}\` = ?`).join(', ');
     const values = [...Object.values(patch), id];
     await db.query(`UPDATE materials SET ${sets} WHERE id = ?`, values);
   }, null);
@@ -489,7 +461,7 @@ router.patch('/admin/courses/:id', requireAdmin, async (req, res) => {
   if (Array.isArray(dbPatch.faqItems)) dbPatch.faqItems = JSON.stringify(dbPatch.faqItems);
 
   await withDb(async db => {
-    const sets = Object.keys(dbPatch).map(k => `${k} = ?`).join(', ');
+    const sets = Object.keys(dbPatch).map(k => `\`${k}\` = ?`).join(', ');
     const values = [...Object.values(dbPatch), id];
     await db.query(`UPDATE courses SET ${sets} WHERE id = ?`, values);
   }, null);
@@ -502,15 +474,15 @@ router.patch('/admin/courses/:id', requireAdmin, async (req, res) => {
 router.patch('/admin/settings', requireAdmin, async (req, res) => {
   const entries = Object.entries(req.body || {});
   for (const [key, value] of entries) {
-    memoryStore.settings[key] = value;
     await withDb(async db => {
       await db.query(
         'INSERT INTO site_settings (settingKey, valueJson, isPublic) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE valueJson = ?',
         [key, JSON.stringify(value), JSON.stringify(value)]
       );
     }, null);
+    memoryStore.settings[key] = value;
   }
-  return json(res, memoryStore.settings);
+  return json(res, await getPublicSettings());
 });
 
 // ==========================================
@@ -598,4 +570,21 @@ async function getEnquiries() {
 
 export function registerRestRoutes(app) {
   app.use('/api', router);
+}
+
+let publicCache = null;
+let publicPending = null;
+let cacheVersion = 0;
+export function invalidatePublicData() { publicCache = null; publicPending = null; cacheVersion++; }
+export async function getPublicData() {
+  if (publicCache && publicCache.expires > Date.now()) return publicCache.data;
+  if (publicPending) return publicPending;
+  const version = cacheVersion;
+  publicPending = Promise.all([getPublicSettings(), getServices(), getGallery({}), getMaterials(), getCourse()])
+    .then(([settings, services, gallery, materials, course]) => {
+      const data = { settings, services, gallery, materials, course };
+      if (version === cacheVersion) publicCache = { data, expires: Date.now() + 30000 };
+      return data;
+    }).finally(() => { if (version === cacheVersion) publicPending = null; });
+  return publicPending;
 }

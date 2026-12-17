@@ -1,57 +1,28 @@
-import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
-import { useApi } from './hooks/useApi';
 import { ThemeProvider } from './context/ThemeContext';
+import { PublicDataProvider } from './hooks/useApi';
+import { PublicRoutes } from './PublicRoutes';
+import { PageLoading } from './components/common/PageLoading';
 
-// Layout & Shell
-import { PublicShell } from './components/layout/PublicShell';
+const AdminLoginPage = lazy(() => import('./admin/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
+const AdminPage = lazy(() => import('./admin/AdminPage').then(m => ({ default: m.AdminPage })));
 
-// Public Pages
-import { HomePage } from './pages/HomePage';
-import { AboutPage } from './pages/AboutPage';
-import { ServicesPage } from './pages/ServicesPage';
-import { ServiceDetailPage } from './pages/ServiceDetailPage';
-import { ClassesPage } from './pages/ClassesPage';
-import { MaterialsPage } from './pages/MaterialsPage';
-import { GalleryPage } from './pages/GalleryPage';
-import { ContactPage } from './pages/ContactPage';
-import { NotFoundPage } from './pages/NotFoundPage';
+function NavigationEffects() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
 
-// Admin Components
-import { AdminLoginPage } from './admin/AdminLoginPage';
-import { AdminPage } from './admin/AdminPage';
-
-function AppRoutes() {
-  const home = useApi('/public/home');
-
-  return (
+export default function App({ initialData, Router = BrowserRouter, routerProps = {} }) {
+  return <ThemeProvider><PublicDataProvider value={initialData}><Router {...routerProps}>
+    <Toaster position="top-right" richColors />
+    <NavigationEffects />
     <Routes>
-      <Route path="/" element={<PublicShell><HomePage state={home} /></PublicShell>} />
-      <Route path="/about" element={<PublicShell><AboutPage state={home} /></PublicShell>} />
-      <Route path="/services" element={<PublicShell><ServicesPage state={home} /></PublicShell>} />
-      <Route path="/services/:slug" element={<PublicShell><ServiceDetailPage state={home} /></PublicShell>} />
-      <Route path="/classes" element={<PublicShell><ClassesPage state={home} /></PublicShell>} />
-      <Route path="/materials" element={<PublicShell><MaterialsPage state={home} /></PublicShell>} />
-      <Route path="/gallery" element={<PublicShell><GalleryPage state={home} /></PublicShell>} />
-      <Route path="/contact" element={<PublicShell><ContactPage state={home} /></PublicShell>} />
-      <Route path="/admin/login" element={<AdminLoginPage />} />
-      <Route path="/admin" element={<AdminPage />} />
-      <Route path="*" element={<PublicShell><NotFoundPage /></PublicShell>} />
+      <Route path="/admin/login" element={<Suspense fallback={<PageLoading />}><AdminLoginPage /></Suspense>} />
+      <Route path="/admin" element={<Suspense fallback={<PageLoading />}><AdminPage /></Suspense>} />
+      <Route path="*" element={<PublicRoutes />} />
     </Routes>
-  );
+  </Router></PublicDataProvider></ThemeProvider>;
 }
-
-export default function App() {
-  return (
-    <ThemeProvider>
-      <BrowserRouter>
-        <Toaster position="top-right" richColors />
-        <Routes>
-          <Route path="*" element={<AppRoutes />} />
-        </Routes>
-      </BrowserRouter>
-    </ThemeProvider>
-  );
-}
-

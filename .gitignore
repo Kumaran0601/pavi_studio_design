@@ -116,4 +116,6 @@ node_modules/
 dist/
 build/
 coverage/
-*.log   
+*.log
+# Safe documented template only
+!.env.example

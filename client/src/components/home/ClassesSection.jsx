@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -28,7 +29,7 @@ export function ClassesSection({ course, settings, image }) {
           </Link>
         </div>
         <div className="classes-image">
-          <img src={image} alt="Aari training session" />
+          <OptimizedImage src={image} alt="Aari training session" />
           <div className="course-stamp">
             Aari
             <br />

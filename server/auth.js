@@ -2,9 +2,9 @@ import crypto from 'node:crypto';
 import { parse as parseCookieHeader } from 'cookie';
 
 const SESSION_COOKIE = 'app_session_id';
-const SECRET_KEY = process.env.JWT_SECRET || process.env.SESSION_SECRET || 'pavi-designer-studio-secret-key-32chars';
+const SECRET_KEY = process.env.JWT_SECRET || process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ADMIN_USER = process.env.ADMIN_USERNAME || 'admin';
-const ADMIN_PASS = process.env.ADMIN_PASSWORD || 'admin123';
+const ADMIN_PASS = process.env.ADMIN_PASSWORD;
 
 function signToken(payload) {
   const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -13,15 +13,16 @@ function signToken(payload) {
 }
 
 export function verifyToken(token) {
-  if (!token || typeof token !== 'string') return null;
+  if (!token || typeof token !== 'string' || token.length > 4096) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [data, signature] = parts;
+  if (!/^[A-Za-z0-9_-]{43}$/.test(signature)) return null;
   const expectedSig = crypto.createHmac('sha256', SECRET_KEY).update(data).digest('base64url');
-  if (signature !== expectedSig) return null;
+  if (signature.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig))) return null;
   try {
     const payload = JSON.parse(Buffer.from(data, 'base64url').toString('utf-8'));
-    if (payload.exp && Date.now() > payload.exp) return null;
+    if (!Number.isFinite(payload.exp) || Date.now() >= payload.exp || payload.role !== 'admin' || payload.username !== ADMIN_USER) return null;
     return payload;
   } catch {
     return null;
@@ -29,8 +30,8 @@ export function verifyToken(token) {
 }
 
 export function authenticate(username, password) {
-  if (username === ADMIN_USER && password === ADMIN_PASS) {
-    const expiresAt = Date.now() + 30 * 24 * 60 * 60 * 1000; // 30 days
+  if (ADMIN_PASS && username === ADMIN_USER && crypto.timingSafeEqual(crypto.createHash('sha256').update(password).digest(), crypto.createHash('sha256').update(ADMIN_PASS).digest())) {
+    const expiresAt = Date.now() + 8 * 60 * 60 * 1000; // 8 hours
     const token = signToken({
       username,
       role: 'admin',

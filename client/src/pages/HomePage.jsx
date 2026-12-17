@@ -1,3 +1,5 @@
+import { HeroVideo } from '../components/home/HeroVideo';
+import { OptimizedImage } from '@/components/common/OptimizedImage';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -55,17 +57,7 @@ export function HomePage({ state }) {
   return (
     <>
       <section className="hero">
-        <video
-          className="hero-video"
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster={data.settings?.heroImageUrl || defaultHeroImage}
-          aria-hidden="true"
-        >
-          <source src="/images/aari_video.mp4" type="video/mp4" />
-        </video>
+        <HeroVideo poster={data.settings?.heroImageUrl || defaultHeroImage} />
         {/* <div
           className="hero-image"
           style={{ backgroundImage: `url(${data.settings?.heroImageUrl || defaultHeroImage})` }}
@@ -172,7 +164,7 @@ export function HomePage({ state }) {
       <section className="section about-preview">
         <div className="container two-col">
           <div className="image-stack">
-            <img
+            <OptimizedImage
               src={data.gallery?.[3]?.imageUrl || data.settings?.heroImageUrl}
               alt="Embroidery detail on a bridal blouse"
             />
@@ -227,7 +219,7 @@ export function HomePage({ state }) {
             </Link>
           </div>
           <div className="custom-image">
-            <img
+            <OptimizedImage
               src={data.gallery?.[4]?.imageUrl || data.settings?.heroImageUrl}
               alt="Gold floral embroidery on maroon fabric"
             />
