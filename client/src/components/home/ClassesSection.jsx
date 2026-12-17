@@ -18,7 +18,7 @@ export function ClassesSection({ course, settings, image }) {
           <div className="course-facts">
             <div>
               <span>Duration</span>
-              <strong>{(course?.durationText || '1 Month').replace(/\bI\s+Month/gi, '1 Month').replace(/^[I|i]\s+Month/gi, '1 Month')}</strong>
+              <strong>{renderWithCleanDigits((course?.durationText || '1 Month').replace(/^I(\s+|-)/i, '1$1').replace(/\bI\s+Month/gi, '1 Month'))}</strong>
             </div>
             <div>
               <span>Certificate</span>

@@ -8,6 +8,9 @@ export function Lightbox({ item, items, onClose, onChange }) {
 
   useEffect(() => {
     document.body.classList.add('lightbox-open');
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKey = event => {
       if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowRight') move(1);
@@ -16,9 +19,10 @@ export function Lightbox({ item, items, onClose, onChange }) {
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.classList.remove('lightbox-open');
+      document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', onKey);
     };
-  });
+  }, [index, items]);
 
   return (
     <div

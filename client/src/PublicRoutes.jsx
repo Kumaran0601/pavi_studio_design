@@ -1,5 +1,5 @@
-import React from 'react';
-import { Route, Routes } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { useApi } from './hooks/useApi';
 import { PublicShell } from './components/layout/PublicShell';
 import { PageError } from './components/common/PageError';
@@ -15,6 +15,15 @@ import { NotFoundPage } from './pages/NotFoundPage';
 
 export function PublicRoutes() {
   const state = useApi('/public/home');
+  const { pathname } = useLocation();
+  const prevPathRef = useRef(pathname);
+
+  useEffect(() => {
+    if (prevPathRef.current !== pathname) {
+      prevPathRef.current = pathname;
+      state.refetch?.(true);
+    }
+  }, [pathname, state.refetch]);
   return <PublicShell settings={state.data?.settings}>
     {state.error && !state.data ? <PageError message={state.error} /> : <Routes>
       <Route path="/" element={<HomePage state={state} />} />

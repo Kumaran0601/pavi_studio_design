@@ -26,6 +26,13 @@ export async function createApp({ development = !isProduction } = {}) {
   app.use('/uploads', (_req, res) => res.sendStatus(404));
   app.use('/images', express.static(path.join(projectRoot, 'client/public/images'), { maxAge: '1d', fallthrough: false }));
 
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    next();
+  });
+
   registerRestRoutes(app);
   app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Endpoint not found.' } }));
   app.get('/robots.txt', (_req, res) => res.type('text/plain').send(`User-agent: *

@@ -11,12 +11,19 @@ export function SiteHeader({ settings }) {
   useEffect(() => setOpen(false), [location.pathname]);
 
   useEffect(() => {
+    let originalOverflow = '';
     if (open) {
-      document.body.classList.add('mobile-nav-open');
+      originalOverflow = document.body.style.overflow;
+      document.body.classList.add('menu-open', 'mobile-nav-open');
+      document.body.style.overflow = 'hidden';
     } else {
-      document.body.classList.remove('mobile-nav-open');
+      document.body.classList.remove('menu-open', 'mobile-nav-open');
+      document.body.style.overflow = '';
     }
-    return () => document.body.classList.remove('mobile-nav-open');
+    return () => {
+      document.body.classList.remove('menu-open', 'mobile-nav-open');
+      document.body.style.overflow = originalOverflow;
+    };
   }, [open]);
 
   const navLinks = [
@@ -63,15 +70,19 @@ export function SiteHeader({ settings }) {
         </div>
       </header>
       {open && (
-        <div className="mobile-menu">
-          <div className="container">
-            {navLinks.map(([to, label]) => (
-              <Link key={to} to={to}>
-                {label}
-                <ArrowRight size={16} />
-              </Link>
-            ))}
-            <WhatsAppButton settings={settings} label="Start a WhatsApp conversation" />
+        <div className="mobile-menu" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu">
+          <div className="container mobile-menu-inner">
+            <nav className="mobile-nav-links">
+              {navLinks.map(item => (
+                <Link key={item.to} to={item.to} onClick={() => setOpen(false)}>
+                  <span>{item.label}</span>
+                  <ArrowRight size={16} />
+                </Link>
+              ))}
+            </nav>
+            <div className="mobile-menu-whatsapp">
+              <WhatsAppButton settings={settings} label="Start a WhatsApp conversation" />
+            </div>
           </div>
         </div>
       )}
